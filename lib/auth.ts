@@ -2,7 +2,8 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { UserRow } from "@/lib/db-types";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -23,10 +24,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const delay = 200 + Math.floor(Math.random() * 200);
         await new Promise((r) => setTimeout(r, delay));
 
-        const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email.toLowerCase() },
-        });
-        if (!user) return null;
+        const { data: user, error } = await supabase
+          .from("User")
+          .select("id, email, passwordHash, role")
+          .eq("email", parsed.data.email.toLowerCase())
+          .maybeSingle<Pick<UserRow, "id" | "email" | "passwordHash" | "role">>();
+        if (error || !user) return null;
 
         const ok = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!ok) return null;
@@ -48,14 +51,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       // Honor sessionInvalidationAt for force-logout.
       if (token.uid) {
-        const u = await prisma.user.findUnique({
-          where: { id: token.uid as string },
-          select: { sessionInvalidationAt: true },
-        });
+        const { data: u } = await supabase
+          .from("User")
+          .select("sessionInvalidationAt")
+          .eq("id", token.uid as string)
+          .maybeSingle<Pick<UserRow, "sessionInvalidationAt">>();
         const issued = (token.iat as number | undefined) ?? 0;
         if (
           u?.sessionInvalidationAt &&
-          issued * 1000 < u.sessionInvalidationAt.getTime()
+          issued * 1000 < new Date(u.sessionInvalidationAt).getTime()
         ) {
           return {};
         }

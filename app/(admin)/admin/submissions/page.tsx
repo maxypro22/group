@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { ContactSubmissionRow } from "@/lib/db-types";
 
 export const dynamic = "force-dynamic";
 
@@ -8,10 +9,14 @@ export default async function SubmissionsAdminPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const rows = await prisma.contactSubmission.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
+  const { data, error } = await supabase
+    .from("ContactSubmission")
+    .select("*")
+    .order("createdAt", { ascending: false })
+    .limit(50)
+    .returns<ContactSubmissionRow[]>();
+  if (error) console.error("[admin] submissions fetch error:", error);
+  const rows = data ?? [];
 
   return (
     <div className="space-y-5">

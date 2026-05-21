@@ -1,23 +1,31 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { PageRow, SectionRow } from "@/lib/db-types";
 
-const PAGE_SELECT = {
-  slug: true,
-  title: true,
-  seoTitle: true,
-  metaDescription: true,
-  canonicalUrl: true,
-  sections: {
-    where: { hidden: false },
-    orderBy: { sortOrder: "asc" as const },
-    select: { id: true, type: true, data: true, hidden: true },
-  },
-} as const;
+type FetchedSection = Pick<SectionRow, "id" | "type" | "data" | "hidden" | "sortOrder">;
+type FetchedPage = Pick<
+  PageRow,
+  "slug" | "title" | "seoTitle" | "metaDescription" | "canonicalUrl"
+> & { sections: FetchedSection[] };
 
 export const getPageWithSections = cache((slug: string) =>
   unstable_cache(
-    () => prisma.page.findUnique({ where: { slug }, select: PAGE_SELECT }),
+    async (): Promise<FetchedPage | null> => {
+      const { data, error } = await supabase
+        .from("Page")
+        .select(
+          "slug,title,seoTitle,metaDescription,canonicalUrl,sections:Section(id,type,data,hidden,sortOrder)",
+        )
+        .eq("slug", slug)
+        .order("sortOrder", { foreignTable: "Section", ascending: true })
+        .maybeSingle<FetchedPage>();
+      if (error || !data) return null;
+      return {
+        ...data,
+        sections: (data.sections ?? []).filter((s) => !s.hidden),
+      };
+    },
     [`page:${slug}`],
     { tags: [`page:${slug}`] },
   )(),

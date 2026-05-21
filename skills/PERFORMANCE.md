@@ -47,8 +47,8 @@ Re-read before touching rendering, data fetching, images, fonts, middleware, or 
 - `browserslist: "defaults, not IE 11"`.
 
 ## Data
-- N+1 forbidden: use Prisma `include`/`select`. Index every `where`/`orderBy`/join column.
-- Pooled `DATABASE_URL` for app; `POSTGRES_URL_NON_POOLING` for migrations only.
+- N+1 forbidden: use supabase-js foreign-table embeds (`.select('*, Section(...)')`) with `.order(..., { foreignTable })`. Index every column hit by `.eq` / `.order` / FK.
+- All Supabase access is server-side via `lib/supabase.ts` (service-role). Cache reads via `unstable_cache` with tags; invalidate via `revalidateTag('page:<slug>')` on publish.
 - All third-party calls (Resend, Blob, Maps) have a 5 s timeout + graceful fallback.
 
 ## Error states

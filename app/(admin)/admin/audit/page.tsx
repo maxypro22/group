@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { AuditLogRow } from "@/lib/db-types";
 
 export const dynamic = "force-dynamic";
 
@@ -8,10 +9,14 @@ export default async function AuditAdminPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const rows = await prisma.auditLog.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
+  const { data, error } = await supabase
+    .from("AuditLog")
+    .select("*")
+    .order("createdAt", { ascending: false })
+    .limit(100)
+    .returns<AuditLogRow[]>();
+  if (error) console.error("[admin] audit fetch error:", error);
+  const rows = data ?? [];
 
   return (
     <div className="space-y-5">

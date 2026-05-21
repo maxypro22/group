@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { FileText, Inbox, Building2, CircleDot } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -9,12 +9,20 @@ export default async function AdminDashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const [pageCount, draftCount, submissionCount, divisionCount] = await Promise.all([
-    prisma.page.count(),
-    prisma.section.count({ where: { NOT: { draftData: null } } }),
-    prisma.contactSubmission.count(),
-    prisma.division.count(),
+  const [pages, drafts, submissions, divisions] = await Promise.all([
+    supabase.from("Page").select("*", { count: "exact", head: true }),
+    supabase
+      .from("Section")
+      .select("*", { count: "exact", head: true })
+      .not("draftData", "is", null),
+    supabase.from("ContactSubmission").select("*", { count: "exact", head: true }),
+    supabase.from("Division").select("*", { count: "exact", head: true }),
   ]);
+
+  const pageCount = pages.count ?? 0;
+  const draftCount = drafts.count ?? 0;
+  const submissionCount = submissions.count ?? 0;
+  const divisionCount = divisions.count ?? 0;
 
   return (
     <div className="space-y-8">

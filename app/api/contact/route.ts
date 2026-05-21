@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { contactSchema } from "@/lib/validation/contact";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
-import { prisma } from "@/lib/db";
+import { supabase, newId } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,9 +83,22 @@ export async function POST(req: Request) {
 
   const { name, email, phone, subject, message } = parsed.data;
 
-  await prisma.contactSubmission.create({
-    data: { name, email, phone, subject, message, ip },
+  const { error: insertErr } = await supabase.from("ContactSubmission").insert({
+    id: newId(),
+    name,
+    email,
+    phone: phone ?? null,
+    subject,
+    message,
+    ip,
   });
+  if (insertErr) {
+    console.error("[contact] insert error:", insertErr);
+    return NextResponse.json(
+      { error: "server_error" },
+      { status: 500 },
+    );
+  }
 
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO ?? "info@nmj-group.qa";

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase, newId, nowIso } from "@/lib/supabase";
+import type { PageRow } from "@/lib/db-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,26 +33,42 @@ export async function POST(req: Request) {
     }
     const { slug } = parsed.data;
 
-    const page = await prisma.page.findUnique({
-      where: { slug },
-      select: { id: true },
-    });
+    const { data: page, error: findErr } = await supabase
+      .from("Page")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle<Pick<PageRow, "id">>();
+    if (findErr) {
+      console.error("[cms] discard-drafts find error:", findErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error while loading page." },
+        { status: 500 },
+      );
+    }
     if (!page) {
       return NextResponse.json({ ok: false, error: "Page not found." }, { status: 404 });
     }
 
-    await prisma.section.updateMany({
-      where: { pageId: page.id, NOT: { draftData: null } },
-      data: { draftData: null },
-    });
+    const { error: updErr } = await supabase
+      .from("Section")
+      .update({ draftData: null, updatedAt: nowIso() })
+      .eq("pageId", page.id)
+      .not("draftData", "is", null);
+    if (updErr) {
+      console.error("[cms] discard-drafts update error:", updErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error while discarding — try again." },
+        { status: 500 },
+      );
+    }
 
-    await prisma.auditLog.create({
-      data: {
-        actorEmail: session.user.email,
-        action: "page.drafts.discard",
-        target: `page:${slug}`,
-      },
+    const { error: auditErr } = await supabase.from("AuditLog").insert({
+      id: newId(),
+      actorEmail: session.user.email,
+      action: "page.drafts.discard",
+      target: `page:${slug}`,
     });
+    if (auditErr) console.error("[cms] discard-drafts audit error:", auditErr);
 
     console.log(`[cms] drafts discarded · ${session.user.email} · page ${slug}`);
     return NextResponse.json({ ok: true });

@@ -2,25 +2,34 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, CircleDot } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 import { SECTION_LABEL } from "@/lib/cms/section-config";
 import type { SectionType } from "@/lib/validation/sections";
+import type { PageRow, SectionRow } from "@/lib/db-types";
 
 export const dynamic = "force-dynamic";
+
+type PageWithCounts = Pick<
+  PageRow,
+  "id" | "slug" | "title" | "metaDescription"
+> & {
+  sections: Pick<SectionRow, "id" | "draftData" | "type">[];
+  revisions: { id: string }[];
+};
 
 export default async function PagesIndex() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const pages = await prisma.page.findMany({
-    orderBy: { slug: "asc" },
-    include: {
-      sections: {
-        select: { id: true, draftData: true, type: true },
-      },
-      _count: { select: { sections: true, revisions: true } },
-    },
-  });
+  const { data, error } = await supabase
+    .from("Page")
+    .select(
+      "id,slug,title,metaDescription,sections:Section(id,draftData,type),revisions:PageRevision(id)",
+    )
+    .order("slug", { ascending: true })
+    .returns<PageWithCounts[]>();
+  if (error) console.error("[admin] pages fetch error:", error);
+  const pages = data ?? [];
 
   return (
     <div className="space-y-8">
@@ -87,8 +96,8 @@ export default async function PagesIndex() {
                 ) : null}
               </div>
               <div className="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>{p._count.sections} sections</span>
-                <span>{p._count.revisions} published revisions</span>
+                <span>{p.sections.length} sections</span>
+                <span>{p.revisions.length} published revisions</span>
               </div>
             </Link>
           );

@@ -1,10 +1,16 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 import { parseSection, type SectionType } from "@/lib/validation/sections";
 import { PageEditor, type EditorSection } from "@/components/admin/page-editor";
+import type { PageRow, SectionRow } from "@/lib/db-types";
 
 export const dynamic = "force-dynamic";
+
+type PageWithSections = Pick<
+  PageRow,
+  "id" | "slug" | "title" | "seoTitle" | "metaDescription" | "canonicalUrl"
+> & { sections: SectionRow[] };
 
 export default async function PageEditorRoute({
   params,
@@ -15,10 +21,15 @@ export default async function PageEditorRoute({
   if (!session?.user) redirect("/admin/login");
 
   const { slug } = await params;
-  const page = await prisma.page.findUnique({
-    where: { slug },
-    include: { sections: { orderBy: { sortOrder: "asc" } } },
-  });
+  const { data: page, error } = await supabase
+    .from("Page")
+    .select(
+      "id,slug,title,seoTitle,metaDescription,canonicalUrl,sections:Section(*)",
+    )
+    .eq("slug", slug)
+    .order("sortOrder", { foreignTable: "Section", ascending: true })
+    .maybeSingle<PageWithSections>();
+  if (error) console.error("[admin] page editor fetch error:", error);
   if (!page) notFound();
 
   const sections: EditorSection[] = [];

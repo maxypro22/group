@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase, newId, nowIso } from "@/lib/supabase";
+import type { PageRow } from "@/lib/db-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,10 +56,18 @@ export async function POST(req: Request) {
 
     const { slug, ...rest } = parsed.data;
 
-    const existing = await prisma.page.findUnique({
-      where: { slug },
-      select: { id: true },
-    });
+    const { data: existing, error: findErr } = await supabase
+      .from("Page")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle<Pick<PageRow, "id">>();
+    if (findErr) {
+      console.error("[cms] page-meta find error:", findErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error — try again." },
+        { status: 500 },
+      );
+    }
     if (!existing) {
       return NextResponse.json(
         { ok: false, error: "Page not found." },
@@ -66,15 +75,25 @@ export async function POST(req: Request) {
       );
     }
 
-    await prisma.page.update({ where: { slug }, data: rest });
+    const { error: updErr } = await supabase
+      .from("Page")
+      .update({ ...rest, updatedAt: nowIso() })
+      .eq("slug", slug);
+    if (updErr) {
+      console.error("[cms] page-meta update error:", updErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error — try again." },
+        { status: 500 },
+      );
+    }
 
-    await prisma.auditLog.create({
-      data: {
-        actorEmail: session.user.email,
-        action: "page.meta.update",
-        target: `page:${slug}`,
-      },
+    const { error: auditErr } = await supabase.from("AuditLog").insert({
+      id: newId(),
+      actorEmail: session.user.email,
+      action: "page.meta.update",
+      target: `page:${slug}`,
     });
+    if (auditErr) console.error("[cms] page-meta audit error:", auditErr);
 
     revalidateTag(`page:${slug}`);
     console.log(`[cms] page meta updated · ${session.user.email} · ${slug}`);

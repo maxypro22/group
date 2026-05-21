@@ -17,7 +17,7 @@ Re-read before touching the admin UI, content schema, or section components.
 - **Out of scope v1:** add/remove/reorder sections, multilingual UI, roles beyond admin, blog, scheduled publish, A/B.
 
 ## IA
-- Pages are seeded by `prisma/seed.ts` and **not deletable** from UI. Slugs `home|about|divisions|contact` immutable.
+- Pages are seeded by `scripts/seed-supabase.ts` and **not deletable** from UI. Slugs `home|about|divisions|contact` immutable.
 - `Section.type` is fixed per `CLAUDE.md` §4; editors edit `data`, not structure.
 - `data` validated by a type-specific zod schema in `lib/validation/sections/<type>.ts` on both write and render. Render falls back to last published revision on parse failure and surfaces admin error.
 
@@ -41,15 +41,16 @@ Re-read before touching the admin UI, content schema, or section components.
 - Contact-form recipient email: reveal-to-view, requires password re-auth to change, audit log row marked sensitive.
 - Footer Career / News links: per-link visibility toggle, default hidden in v1.
 
-## Storage (canonical: `prisma/schema.prisma`)
-- `Page { slug @unique, title, seoTitle, metaDescription, canonicalUrl, sections[], revisions[] }`
-- `Section { pageId, type, sortOrder, hidden, data Json, draftData Json?, updatedById, @@index([pageId,sortOrder]) }`
-- `PageRevision { pageId, snapshot Json, publishedAt, publishedById }`
-- `Division { slug @unique, name, intro, website, phone, email, whatsapp, address, hours Json, socials Json, imageUrl, imageAlt, sortOrder, hidden }`
-- `MediaAsset { url @unique, filename, width, height, bytes, mimeType, alt, uploadedAt, uploadedBy }`
-- `User { email @unique, passwordHash, role @default("admin"), sessionInvalidationAt }`
-- `AuditLog { actorEmail, action, target, diff Json?, ip, userAgent, createdAt, @@index([createdAt]) }`
-- `ContactSubmission { name, email, phone?, subject, message, status @default("new"), createdAt }`
+## Storage (canonical: `supabase-init.sql`; TS row types in `lib/db-types.ts`)
+- `Page(slug unique, title, seoTitle, metaDescription, canonicalUrl)` — has many `Section`, `PageRevision`.
+- `Section(pageId, type, sortOrder, hidden, data text JSON, draftData text JSON?, updatedById)` indexed `(pageId, sortOrder)`.
+- `PageRevision(pageId, snapshot text JSON, publishedAt, publishedById)` indexed `(pageId, publishedAt)`.
+- `Division(slug unique, name, intro, website, phone, email, whatsapp, address, hours text JSON, socials text JSON, imageUrl, imageAlt, sortOrder, hidden)`.
+- `MediaAsset(url unique, filename, width, height, bytes, mimeType, alt, uploadedAt, uploadedBy)`.
+- `User(email unique, passwordHash, role default 'admin', sessionInvalidationAt)`.
+- `AuditLog(actorId?, actorEmail, action, target, diff?, ip, userAgent, createdAt)` indexed `(createdAt)`.
+- `ContactSubmission(name, email, phone?, subject, message, status default 'new', createdAt)`.
+- Atomic publish via Postgres function `publish_page(...)` invoked from `lib/cms/actions.ts` (and `app/api/cms/publish`).
 
 ## Admin shell
 - Same color/typography tokens as public site (`CLAUDE.md` §3).

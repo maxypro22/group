@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase, nowIso } from "@/lib/supabase";
+import type { SectionRow } from "@/lib/db-types";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -55,10 +56,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const section = await prisma.section.findUnique({
-      where: { id: parsed.data.sectionId },
-      select: { id: true },
-    });
+    const { data: section, error: findErr } = await supabase
+      .from("Section")
+      .select("id")
+      .eq("id", parsed.data.sectionId)
+      .maybeSingle<Pick<SectionRow, "id">>();
+    if (findErr) {
+      console.error("[cms] save-draft find error:", findErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error while loading section." },
+        { status: 500 },
+      );
+    }
     if (!section) {
       return NextResponse.json(
         { ok: false, error: "Section not found." },
@@ -76,10 +85,17 @@ export async function POST(req: Request) {
       );
     }
 
-    await prisma.section.update({
-      where: { id: section.id },
-      data: { draftData: serialized },
-    });
+    const { error: updErr } = await supabase
+      .from("Section")
+      .update({ draftData: serialized, updatedAt: nowIso() })
+      .eq("id", section.id);
+    if (updErr) {
+      console.error("[cms] save-draft update error:", updErr);
+      return NextResponse.json(
+        { ok: false, error: "Could not save draft." },
+        { status: 500 },
+      );
+    }
 
     console.log(
       `[cms] draft saved · ${session.user.email} · section ${section.id} · ip ${clientIp(req)}`,

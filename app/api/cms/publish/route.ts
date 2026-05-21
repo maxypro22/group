@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase, newId } from "@/lib/supabase";
+import type { PageRow, SectionRow, UserRow } from "@/lib/db-types";
 import { sectionSchemas, type SectionType } from "@/lib/validation/sections";
 
 export const runtime = "nodejs";
@@ -37,90 +38,103 @@ export async function POST(req: Request) {
       );
     }
 
-  const parsed = bodySchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Bad request." }, { status: 400 });
-  }
-  const { slug } = parsed.data;
+    const parsed = bodySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: "Bad request." }, { status: 400 });
+    }
+    const { slug } = parsed.data;
 
-  const page = await prisma.page.findUnique({
-    where: { slug },
-    include: { sections: { orderBy: { sortOrder: "asc" } } },
-  });
-  if (!page) {
-    return NextResponse.json({ ok: false, error: "Page not found." }, { status: 404 });
-  }
+    type PageWithSections = Pick<
+      PageRow,
+      "id" | "slug" | "title"
+    > & {
+      sections: Pick<
+        SectionRow,
+        "id" | "type" | "sortOrder" | "data" | "draftData"
+      >[];
+    };
 
-  for (const s of page.sections) {
-    const schema = sectionSchemas[s.type as SectionType];
-    if (!schema) {
+    const { data: page, error: pageErr } = await supabase
+      .from("Page")
+      .select(
+        "id,slug,title,sections:Section(id,type,sortOrder,data,draftData)",
+      )
+      .eq("slug", slug)
+      .order("sortOrder", { foreignTable: "Section", ascending: true })
+      .maybeSingle<PageWithSections>();
+    if (pageErr) {
+      console.error("[cms] publish find error:", pageErr);
       return NextResponse.json(
-        { ok: false, error: `Unknown section type: ${s.type}.` },
-        { status: 400 },
+        { ok: false, error: "Server error while loading page." },
+        { status: 500 },
       );
     }
-    const source = s.draftData ?? s.data;
-    let parsedSection;
-    try {
-      parsedSection = schema.safeParse(JSON.parse(source));
-    } catch {
-      return NextResponse.json(
-        { ok: false, error: `Section "${s.type}" has malformed content.` },
-        { status: 400 },
-      );
+    if (!page) {
+      return NextResponse.json({ ok: false, error: "Page not found." }, { status: 404 });
     }
-    if (!parsedSection.success) {
-      const first = parsedSection.error.issues[0];
-      const where = first?.path.length ? ` (${first.path.join(".")})` : "";
-      const msg = `"${s.type}" section is invalid${where}: ${first?.message ?? "unknown error"}`;
-      console.warn("[cms] publish blocked:", msg);
-      return NextResponse.json({ ok: false, error: msg }, { status: 400 });
-    }
-  }
 
-  const userEmail = session.user.email;
-  const dbUser = await prisma.user.findUnique({
-    where: { email: userEmail },
-    select: { id: true },
-  });
-  const userId = dbUser?.id ?? "unknown";
-
-  const snapshot = {
-    slug: page.slug,
-    title: page.title,
-    sections: page.sections.map((s) => ({
-      id: s.id,
-      type: s.type,
-      sortOrder: s.sortOrder,
-      data: s.draftData ?? s.data,
-    })),
-  };
-
-  await prisma.$transaction(async (tx) => {
     for (const s of page.sections) {
-      if (s.draftData) {
-        await tx.section.update({
-          where: { id: s.id },
-          data: { data: s.draftData, draftData: null },
-        });
+      const schema = sectionSchemas[s.type as SectionType];
+      if (!schema) {
+        return NextResponse.json(
+          { ok: false, error: `Unknown section type: ${s.type}.` },
+          { status: 400 },
+        );
+      }
+      const source = s.draftData ?? s.data;
+      let parsedSection;
+      try {
+        parsedSection = schema.safeParse(JSON.parse(source));
+      } catch {
+        return NextResponse.json(
+          { ok: false, error: `Section "${s.type}" has malformed content.` },
+          { status: 400 },
+        );
+      }
+      if (!parsedSection.success) {
+        const first = parsedSection.error.issues[0];
+        const where = first?.path.length ? ` (${first.path.join(".")})` : "";
+        const msg = `"${s.type}" section is invalid${where}: ${first?.message ?? "unknown error"}`;
+        console.warn("[cms] publish blocked:", msg);
+        return NextResponse.json({ ok: false, error: msg }, { status: 400 });
       }
     }
-    await tx.pageRevision.create({
-      data: {
-        pageId: page.id,
-        snapshot: JSON.stringify(snapshot),
-        publishedById: userId,
-      },
+
+    const userEmail = session.user.email;
+    const { data: dbUser } = await supabase
+      .from("User")
+      .select("id")
+      .eq("email", userEmail)
+      .maybeSingle<Pick<UserRow, "id">>();
+    const userId = dbUser?.id ?? "unknown";
+
+    const snapshot = {
+      slug: page.slug,
+      title: page.title,
+      sections: page.sections.map((s) => ({
+        id: s.id,
+        type: s.type,
+        sortOrder: s.sortOrder,
+        data: s.draftData ?? s.data,
+      })),
+    };
+
+    const { error: rpcErr } = await supabase.rpc("publish_page", {
+      p_page_id: page.id,
+      p_slug: page.slug,
+      p_user_id: userId,
+      p_user_email: userEmail,
+      p_snapshot: JSON.stringify(snapshot),
+      p_revision_id: newId(),
+      p_audit_id: newId(),
     });
-    await tx.auditLog.create({
-      data: {
-        actorId: userId === "unknown" ? null : userId,
-        actorEmail: userEmail,
-        action: "page.publish",
-        target: `page:${slug}`,
-      },
-    });
-  });
+    if (rpcErr) {
+      console.error("[cms] publish rpc error:", rpcErr);
+      return NextResponse.json(
+        { ok: false, error: "Server error while publishing — try again." },
+        { status: 500 },
+      );
+    }
 
     revalidateTag(`page:${slug}`);
     console.log(`[cms] published · ${userEmail} · page ${slug}`);

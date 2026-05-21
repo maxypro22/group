@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { PageRow } from "@/lib/db-types";
 
 const SITE = "https://www.nmj-group.qa";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = await prisma.page.findMany({
-    select: { slug: true, updatedAt: true },
-  });
+  const { data, error } = await supabase
+    .from("Page")
+    .select("slug,updatedAt")
+    .returns<Pick<PageRow, "slug" | "updatedAt">[]>();
+  if (error) console.error("[sitemap] fetch error:", error);
+  const pages = data ?? [];
 
   const slugToPath: Record<string, string> = {
     home: "/",
@@ -27,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!path) return null;
       return {
         url: `${SITE}${path}`,
-        lastModified: p.updatedAt,
+        lastModified: new Date(p.updatedAt),
         changeFrequency: "monthly" as const,
         priority: slugToPriority[p.slug] ?? 0.5,
       };

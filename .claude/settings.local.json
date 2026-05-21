@@ -8,7 +8,12 @@
       "Bash(npx prisma *)",
       "Bash(curl -s \"http://localhost:3000/about/\")",
       "Bash(grep -ioE 'about[^\"<>]{0,40}')",
-      "Bash(curl -s \"http://localhost:3000/_next/static/css/app/layout.css\")"
+      "Bash(curl -s \"http://localhost:3000/_next/static/css/app/layout.css\")",
+      "PowerShell(Get-ChildItem -Force -Filter \".env*\" | Select-Object Name; \"---\"; Test-Path .git)",
+      "Bash(xargs grep -c \"prisma\\\\.\")",
+      "Bash(sort -t: -k2 -nr)",
+      "Bash(npm install *)",
+      "Bash(npm run *)"
     ]
   }
 }

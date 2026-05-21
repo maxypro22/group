@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
+import type { DivisionRow } from "@/lib/db-types";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +9,13 @@ export default async function DivisionsAdminPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const divisions = await prisma.division.findMany({
-    orderBy: { sortOrder: "asc" },
-  });
+  const { data, error } = await supabase
+    .from("Division")
+    .select("*")
+    .order("sortOrder", { ascending: true })
+    .returns<DivisionRow[]>();
+  if (error) console.error("[admin] divisions fetch error:", error);
+  const divisions = data ?? [];
 
   return (
     <div className="space-y-6">

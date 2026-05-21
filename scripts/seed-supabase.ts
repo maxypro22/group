@@ -1,7 +1,57 @@
-import { PrismaClient } from "@prisma/client";
+/**
+ * Idempotent Supabase seed — admin user, 4 pages with sections, 8 divisions.
+ *
+ * Usage:  npm run db:seed
+ *
+ * Reads NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY from .env.local.
+ * Re-running deletes existing Section rows for each seeded page before
+ * re-inserting, so editing this file and re-running gives a clean state.
+ */
+import { createClient } from "@supabase/supabase-js";
 import bcrypt from "bcryptjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const prisma = new PrismaClient();
+// Tiny .env.local parser so tsx can run without dotenv as a dep.
+function loadEnv(path: string) {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return;
+  }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+loadEnv(join(process.cwd(), ".env.local"));
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !serviceRoleKey) {
+  console.error(
+    "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local",
+  );
+  process.exit(1);
+}
+const supabase = createClient(url, serviceRoleKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const newId = () => crypto.randomUUID();
+const nowIso = () => new Date().toISOString();
 
 type SectionSeed = { type: string; data: Record<string, unknown> };
 
@@ -52,18 +102,9 @@ const pages: Array<{
         data: {
           h2: "Our Strategic Foundation",
           boxes: [
-            {
-              title: "Vision",
-              body: "To be a leading diversified group in Qatar and the region.",
-            },
-            {
-              title: "Mission",
-              body: "To deliver high-quality services and innovative solutions across our business sectors.",
-            },
-            {
-              title: "Core Values",
-              body: "Integrity, Excellence, Customer Focus, Innovation, and Teamwork.",
-            },
+            { title: "Vision", body: "To be a leading diversified group in Qatar and the region." },
+            { title: "Mission", body: "To deliver high-quality services and innovative solutions across our business sectors." },
+            { title: "Core Values", body: "Integrity, Excellence, Customer Focus, Innovation, and Teamwork." },
           ],
         },
       },
@@ -243,16 +284,8 @@ const pages: Array<{
           intro:
             "Hotels and restaurant operations focused on guest experience, service standards, and quality hospitality delivery in Doha.",
           brands: [
-            {
-              name: "Sapphire Plaza Hotel",
-              body: "A 4-star hotel in Doha offering rooms, restaurants, banquet halls, gym, and meeting facilities.",
-              href: "https://sapphire-hotels.com/",
-            },
-            {
-              name: "Steak Town",
-              body: "A premium steakhouse brand offering quality steaks and a modern dining experience in Doha.",
-              href: "https://steaktown.qa/",
-            },
+            { name: "Sapphire Plaza Hotel", body: "A 4-star hotel in Doha offering rooms, restaurants, banquet halls, gym, and meeting facilities.", href: "https://sapphire-hotels.com/" },
+            { name: "Steak Town", body: "A premium steakhouse brand offering quality steaks and a modern dining experience in Doha.", href: "https://steaktown.qa/" },
           ],
         },
       },
@@ -260,14 +293,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "Real Estate Division",
-          intro:
-            "Property leasing, sales, and real estate services designed to support modern residential and business needs.",
+          intro: "Property leasing, sales, and real estate services designed to support modern residential and business needs.",
           brands: [
-            {
-              name: "Dania Real Estate",
-              body: "Property leasing, sales, investment advisory, and tenant relations support in Doha, Qatar.",
-              href: "/contact/",
-            },
+            { name: "Dania Real Estate", body: "Property leasing, sales, investment advisory, and tenant relations support in Doha, Qatar.", href: "/contact/" },
           ],
         },
       },
@@ -275,14 +303,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "Construction Division",
-          intro:
-            "Commercial and residential construction support with a focus on contracting, fit-out works, and project delivery.",
+          intro: "Commercial and residential construction support with a focus on contracting, fit-out works, and project delivery.",
           brands: [
-            {
-              name: "Al Emara Al Islamiya Trading & Contracting",
-              body: "General contracting, interior works, and MEP services supporting practical development needs in Qatar.",
-              href: "https://alemara.qa/",
-            },
+            { name: "Al Emara Al Islamiya Trading & Contracting", body: "General contracting, interior works, and MEP services supporting practical development needs in Qatar.", href: "https://alemara.qa/" },
           ],
         },
       },
@@ -290,14 +313,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "Events Division",
-          intro:
-            "Wedding planning, corporate events, and social celebrations delivered with creativity, coordination, and structured execution.",
+          intro: "Wedding planning, corporate events, and social celebrations delivered with creativity, coordination, and structured execution.",
           brands: [
-            {
-              name: "Al Anaqh Events & Wedding Planning",
-              body: "Wedding planning and professional event services for private and corporate occasions in Doha.",
-              href: "https://alanaka.qa/",
-            },
+            { name: "Al Anaqh Events & Wedding Planning", body: "Wedding planning and professional event services for private and corporate occasions in Doha.", href: "https://alanaka.qa/" },
           ],
         },
       },
@@ -305,14 +323,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "Services Division",
-          intro:
-            "Domestic and commercial support services delivered with trained teams, high standards, and dependable day-to-day service.",
+          intro: "Domestic and commercial support services delivered with trained teams, high standards, and dependable day-to-day service.",
           brands: [
-            {
-              name: "Dania Maids",
-              body: "Residential and office cleaning, deep cleaning, and hospitality support services in Doha, Qatar.",
-              href: "https://dania-maids.com/",
-            },
+            { name: "Dania Maids", body: "Residential and office cleaning, deep cleaning, and hospitality support services in Doha, Qatar.", href: "https://dania-maids.com/" },
           ],
         },
       },
@@ -320,14 +333,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "Technology Division",
-          intro:
-            "Digital transformation, software systems, and business technology solutions that improve workflow, control, and operational efficiency.",
+          intro: "Digital transformation, software systems, and business technology solutions that improve workflow, control, and operational efficiency.",
           brands: [
-            {
-              name: "NexIT Global",
-              body: "Digital data management, software services, document systems, and workflow solutions for business operations.",
-              href: "https://nexitglobal.com/",
-            },
+            { name: "NexIT Global", body: "Digital data management, software services, document systems, and workflow solutions for business operations.", href: "https://nexitglobal.com/" },
           ],
         },
       },
@@ -335,14 +343,9 @@ const pages: Array<{
         type: "division-block",
         data: {
           h2: "AI Division",
-          intro:
-            "Advanced AI and automation solutions built to support communication, workflow, analytics, and intelligent business operations.",
+          intro: "Advanced AI and automation solutions built to support communication, workflow, analytics, and intelligent business operations.",
           brands: [
-            {
-              name: "Five Nodes AI",
-              body: "AI systems engineering, workflow automation, AI communication systems, and intelligent business support in Doha, Qatar.",
-              href: "https://fivenodes.ai/",
-            },
+            { name: "Five Nodes AI", body: "AI systems engineering, workflow automation, AI communication systems, and intelligent business support in Doha, Qatar.", href: "https://fivenodes.ai/" },
           ],
         },
       },
@@ -394,30 +397,10 @@ const pages: Array<{
         data: {
           h2: "Get in Touch",
           cards: [
-            {
-              title: "Location",
-              value: "Doha, Qatar",
-              href: "https://maps.app.goo.gl/NuSF7L8Y9TWVDGW17",
-              icon: "map-pin",
-            },
-            {
-              title: "Phone",
-              value: "+974 44440085",
-              href: "tel:+97444440085",
-              icon: "phone",
-            },
-            {
-              title: "Email",
-              value: "info@nmj-group.qa",
-              href: "mailto:info@nmj-group.qa",
-              icon: "mail",
-            },
-            {
-              title: "LinkedIn",
-              value: "NMJ Group on LinkedIn",
-              href: "https://www.linkedin.com/company/nmj-qatar",
-              icon: "linkedin",
-            },
+            { title: "Location", value: "Doha, Qatar", href: "https://maps.app.goo.gl/NuSF7L8Y9TWVDGW17", icon: "map-pin" },
+            { title: "Phone", value: "+974 44440085", href: "tel:+97444440085", icon: "phone" },
+            { title: "Email", value: "info@nmj-group.qa", href: "mailto:info@nmj-group.qa", icon: "mail" },
+            { title: "LinkedIn", value: "NMJ Group on LinkedIn", href: "https://www.linkedin.com/company/nmj-qatar", icon: "linkedin" },
           ],
         },
       },
@@ -425,21 +408,17 @@ const pages: Array<{
         type: "contact-form",
         data: {
           h2: "Send Us a Message",
-          intro:
-            "Share your inquiry with our team and we will get back to you as soon as possible.",
+          intro: "Share your inquiry with our team and we will get back to you as soon as possible.",
           submitLabel: "Send Message",
-          successMessage:
-            "Thanks — we received your message and will be in touch soon.",
+          successMessage: "Thanks — we received your message and will be in touch soon.",
         },
       },
       {
         type: "map",
         data: {
           h2: "Our Location",
-          paragraph:
-            "NMJ Group is based in Doha, Qatar. Visit our office location or view us on Google Maps.",
-          embedUrl:
-            "https://www.google.com/maps?q=Al+Muftah+Plaza+Doha+Qatar&output=embed",
+          paragraph: "NMJ Group is based in Doha, Qatar. Visit our office location or view us on Google Maps.",
+          embedUrl: "https://www.google.com/maps?q=Al+Muftah+Plaza+Doha+Qatar&output=embed",
           captionLabel: "View NMJ Group on Google Maps & See Reviews",
           captionHref: "https://maps.app.goo.gl/NuSF7L8Y9TWVDGW17",
         },
@@ -629,76 +608,127 @@ const divisions = [
   },
 ];
 
+function die(label: string, error: unknown): never {
+  console.error(`[seed] ${label}:`, error);
+  process.exit(1);
+}
+
 async function main() {
-  // Admin user
+  // Admin user — upsert by email.
   const adminEmail = process.env.ADMIN_EMAIL ?? "admin@nmj-group.qa";
   const adminPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe!Now-2026";
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
-  await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: { passwordHash, role: "admin" },
-    create: { email: adminEmail, passwordHash, role: "admin" },
-  });
+  const { data: existingUser, error: userFindErr } = await supabase
+    .from("User")
+    .select("id")
+    .eq("email", adminEmail)
+    .maybeSingle();
+  if (userFindErr) die("user lookup", userFindErr);
+
+  if (existingUser) {
+    const { error } = await supabase
+      .from("User")
+      .update({ passwordHash, role: "admin" })
+      .eq("id", (existingUser as { id: string }).id);
+    if (error) die("user update", error);
+  } else {
+    const { error } = await supabase.from("User").insert({
+      id: newId(),
+      email: adminEmail,
+      passwordHash,
+      role: "admin",
+    });
+    if (error) die("user insert", error);
+  }
   console.log(`✓ Admin user: ${adminEmail}`);
 
-  // Pages + sections — wipe and re-seed for idempotency
+  // Pages + sections — wipe sections, then re-insert. Page row stays so
+  // existing PageRevision and AuditLog rows don't get cascade-deleted.
   for (const p of pages) {
-    const existing = await prisma.page.findUnique({ where: { slug: p.slug } });
+    const { data: existing, error: findErr } = await supabase
+      .from("Page")
+      .select("id")
+      .eq("slug", p.slug)
+      .maybeSingle();
+    if (findErr) die(`page find ${p.slug}`, findErr);
+
+    let pageId: string;
     if (existing) {
-      await prisma.section.deleteMany({ where: { pageId: existing.id } });
-      await prisma.page.update({
-        where: { slug: p.slug },
-        data: {
+      pageId = (existing as { id: string }).id;
+      const { error: pageUpd } = await supabase
+        .from("Page")
+        .update({
           title: p.title,
           seoTitle: p.seoTitle,
           metaDescription: p.metaDescription,
           canonicalUrl: p.canonicalUrl,
-        },
-      });
+          updatedAt: nowIso(),
+        })
+        .eq("id", pageId);
+      if (pageUpd) die(`page update ${p.slug}`, pageUpd);
+
+      const { error: secDel } = await supabase
+        .from("Section")
+        .delete()
+        .eq("pageId", pageId);
+      if (secDel) die(`section delete ${p.slug}`, secDel);
     } else {
-      await prisma.page.create({
-        data: {
-          slug: p.slug,
-          title: p.title,
-          seoTitle: p.seoTitle,
-          metaDescription: p.metaDescription,
-          canonicalUrl: p.canonicalUrl,
-        },
+      pageId = newId();
+      const { error: pageIns } = await supabase.from("Page").insert({
+        id: pageId,
+        slug: p.slug,
+        title: p.title,
+        seoTitle: p.seoTitle,
+        metaDescription: p.metaDescription,
+        canonicalUrl: p.canonicalUrl,
+        updatedAt: nowIso(),
       });
+      if (pageIns) die(`page insert ${p.slug}`, pageIns);
     }
 
-    const page = await prisma.page.findUniqueOrThrow({ where: { slug: p.slug } });
-    for (let i = 0; i < p.sections.length; i++) {
-      const s = p.sections[i];
-      await prisma.section.create({
-        data: {
-          pageId: page.id,
-          type: s.type,
-          sortOrder: i,
-          data: JSON.stringify(s.data),
-        },
-      });
+    const sectionRows = p.sections.map((s, i) => ({
+      id: newId(),
+      pageId,
+      type: s.type,
+      sortOrder: i,
+      data: JSON.stringify(s.data),
+      updatedAt: nowIso(),
+    }));
+    if (sectionRows.length) {
+      const { error: secIns } = await supabase.from("Section").insert(sectionRows);
+      if (secIns) die(`section insert ${p.slug}`, secIns);
     }
     console.log(`✓ Page: ${p.slug} (${p.sections.length} sections)`);
   }
 
-  // Divisions
+  // Divisions — upsert by slug.
   for (const d of divisions) {
-    await prisma.division.upsert({
-      where: { slug: d.slug },
-      update: d,
-      create: d,
-    });
+    const { data: existing, error: findErr } = await supabase
+      .from("Division")
+      .select("id")
+      .eq("slug", d.slug)
+      .maybeSingle();
+    if (findErr) die(`division find ${d.slug}`, findErr);
+
+    const payload = { ...d, updatedAt: nowIso() };
+    if (existing) {
+      const { error } = await supabase
+        .from("Division")
+        .update(payload)
+        .eq("id", (existing as { id: string }).id);
+      if (error) die(`division update ${d.slug}`, error);
+    } else {
+      const { error } = await supabase
+        .from("Division")
+        .insert({ id: newId(), ...payload });
+      if (error) die(`division insert ${d.slug}`, error);
+    }
   }
   console.log(`✓ Divisions: ${divisions.length}`);
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

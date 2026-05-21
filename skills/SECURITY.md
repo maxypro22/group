@@ -21,8 +21,9 @@ Re-read before touching auth, forms, sessions, headers, env, or any write path.
 - Public contact form: `Origin`/`Referer` host check + rate limit + honeypot field (no CSRF token).
 
 ## SQL
-- Prisma only. Raw SQL via parameterized `$queryRaw` template literals; never concat.
-- Migrations only via `prisma migrate deploy`; manual prod SQL needs user approval and is logged.
+- All DB access goes through `@/lib/supabase` (`supabase-js`). PostgREST parameterizes by default — never build query strings by concat. For multi-statement atomicity use a Postgres function and `.rpc(...)`; never sequence writes that need to be all-or-nothing.
+- The service-role client lives in `lib/supabase.ts` and is marked `import "server-only"`. Never import it from a Client Component.
+- Schema lives in `supabase-init.sql` (canonical). Changes are applied via the Supabase SQL Editor; manual prod SQL needs user approval and is logged. Keep `lib/db-types.ts` in sync.
 
 ## Rate limits (Upstash in prod, in-memory dev) — 429 with `Retry-After`. Trust rightmost `x-forwarded-for` only behind Vercel proxy. Never log request body.
 | Endpoint | Limit | Window | Key |
@@ -50,14 +51,15 @@ Cross-Origin-Resource-Policy: same-origin
 
 ## Env / secrets
 - `.env.local` gitignored; prod env in Vercel. **Never** prefix a secret with `NEXT_PUBLIC_` — treat any leak as an incident.
-- Rotate `NEXTAUTH_SECRET`, `ADMIN_PASSWORD_HASH` yearly and on personnel change.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are public by design (anon key is gated by RLS). `SUPABASE_SERVICE_ROLE_KEY` is a secret — server-only, never logged, never sent to the browser.
+- Rotate `NEXTAUTH_SECRET`, `ADMIN_PASSWORD`, and `SUPABASE_SERVICE_ROLE_KEY` yearly and on personnel change.
 
 ## Logging / audit
 - No PII, no bodies, no `Authorization` headers in logs.
 - `audit_log` row for every login, failed login, sensitive-action re-auth, publish, media upload, env-affecting CMS change — actor, action, target, before/after diff snippet, IP, UA.
 
 ## Dependencies
-- `pnpm audit` in CI; high/critical block merge. Pin Next/Prisma/next-auth to minor.
+- `npm audit` in CI; high/critical block merge. Pin Next / `@supabase/supabase-js` / next-auth to minor.
 
 ## Forbidden
 - `dangerouslySetInnerHTML` outside `<SafeHtml />`. `eval`, `new Function`, user-controlled dynamic `import()`.

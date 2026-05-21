@@ -3,7 +3,8 @@
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { supabase, newId, nowIso } from "@/lib/supabase";
+import type { PageRow, SectionRow, UserRow } from "@/lib/db-types";
 import { sectionSchemas, type SectionType } from "@/lib/validation/sections";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -26,10 +27,11 @@ async function requireAdmin(): Promise<
   }
   // Fallback: JWT was issued before role/id were populated → look up by email.
   if (u.email) {
-    const db = await prisma.user.findUnique({
-      where: { email: u.email },
-      select: { id: true, email: true, role: true },
-    });
+    const { data: db } = await supabase
+      .from("User")
+      .select("id, email, role")
+      .eq("email", u.email)
+      .maybeSingle<Pick<UserRow, "id" | "email" | "role">>();
     if (db && db.role === "admin") {
       return { id: db.id, email: db.email, role: db.role };
     }
@@ -55,10 +57,15 @@ export async function saveDraftAction(
   const limited = rateGuard(user.id);
   if (limited) return limited;
 
-  const section = await prisma.section.findUnique({
-    where: { id: sectionId },
-    select: { id: true, type: true, pageId: true },
-  });
+  const { data: section, error: findErr } = await supabase
+    .from("Section")
+    .select("id, type, pageId")
+    .eq("id", sectionId)
+    .maybeSingle<Pick<SectionRow, "id" | "type" | "pageId">>();
+  if (findErr) {
+    console.error("[cms] saveDraft find error:", findErr);
+    return { ok: false, error: "Could not load section." };
+  }
   if (!section) return { ok: false, error: "Section not found." };
 
   let serialized: string;
@@ -70,10 +77,18 @@ export async function saveDraftAction(
 
   // Drafts accept any data — validation happens at publish time so editors can
   // save partial / in-progress work without being blocked.
-  await prisma.section.update({
-    where: { id: sectionId },
-    data: { draftData: serialized, updatedById: user.id },
-  });
+  const { error: updErr } = await supabase
+    .from("Section")
+    .update({
+      draftData: serialized,
+      updatedById: user.id,
+      updatedAt: nowIso(),
+    })
+    .eq("id", sectionId);
+  if (updErr) {
+    console.error("[cms] saveDraft update error:", updErr);
+    return { ok: false, error: "Could not save draft." };
+  }
   return { ok: true };
 }
 
@@ -103,20 +118,23 @@ export async function updatePageMetaAction(
     return { ok: false, error: "Validation failed.", fieldErrors };
   }
 
-  await prisma.page.update({
-    where: { slug },
-    data: parsed.data,
-    select: { id: true },
-  });
+  const { error: updErr } = await supabase
+    .from("Page")
+    .update({ ...parsed.data, updatedAt: nowIso() })
+    .eq("slug", slug);
+  if (updErr) {
+    console.error("[cms] updateMeta update error:", updErr);
+    return { ok: false, error: "Could not update page." };
+  }
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      actorEmail: user.email,
-      action: "page.meta.update",
-      target: `page:${slug}`,
-    },
+  const { error: auditErr } = await supabase.from("AuditLog").insert({
+    id: newId(),
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "page.meta.update",
+    target: `page:${slug}`,
   });
+  if (auditErr) console.error("[cms] updateMeta audit error:", auditErr);
 
   revalidateTag(`page:${slug}`);
   return { ok: true };
@@ -128,10 +146,28 @@ export async function publishPageAction(slug: string): Promise<ActionResult> {
   const limited = rateGuard(user.id, 30);
   if (limited) return limited;
 
-  const page = await prisma.page.findUnique({
-    where: { slug },
-    include: { sections: { orderBy: { sortOrder: "asc" } } },
-  });
+  type PageWithSections = Pick<
+    PageRow,
+    "id" | "slug" | "title" | "seoTitle" | "metaDescription" | "canonicalUrl"
+  > & {
+    sections: Pick<
+      SectionRow,
+      "id" | "type" | "sortOrder" | "hidden" | "data" | "draftData"
+    >[];
+  };
+
+  const { data: page, error: pageErr } = await supabase
+    .from("Page")
+    .select(
+      "id,slug,title,seoTitle,metaDescription,canonicalUrl,sections:Section(id,type,sortOrder,hidden,data,draftData)",
+    )
+    .eq("slug", slug)
+    .order("sortOrder", { foreignTable: "Section", ascending: true })
+    .maybeSingle<PageWithSections>();
+  if (pageErr) {
+    console.error("[cms] publish find error:", pageErr);
+    return { ok: false, error: "Could not load page." };
+  }
   if (!page) return { ok: false, error: "Page not found." };
 
   // Final validation pass — block publish if any draft section is invalid.
@@ -173,31 +209,20 @@ export async function publishPageAction(slug: string): Promise<ActionResult> {
     })),
   };
 
-  await prisma.$transaction(async (tx) => {
-    for (const s of page.sections) {
-      if (s.draftData) {
-        await tx.section.update({
-          where: { id: s.id },
-          data: { data: s.draftData, draftData: null, updatedById: user.id },
-        });
-      }
-    }
-    await tx.pageRevision.create({
-      data: {
-        pageId: page.id,
-        snapshot: JSON.stringify(snapshot),
-        publishedById: user.id,
-      },
-    });
-    await tx.auditLog.create({
-      data: {
-        actorId: user.id,
-        actorEmail: user.email,
-        action: "page.publish",
-        target: `page:${slug}`,
-      },
-    });
+  // Single atomic call — updates drafts, inserts revision + audit log together.
+  const { error: rpcErr } = await supabase.rpc("publish_page", {
+    p_page_id: page.id,
+    p_slug: page.slug,
+    p_user_id: user.id,
+    p_user_email: user.email,
+    p_snapshot: JSON.stringify(snapshot),
+    p_revision_id: newId(),
+    p_audit_id: newId(),
   });
+  if (rpcErr) {
+    console.error("[cms] publish rpc error:", rpcErr);
+    return { ok: false, error: "Could not publish — try again." };
+  }
 
   revalidateTag(`page:${slug}`);
   return { ok: true };
@@ -209,25 +234,35 @@ export async function discardDraftsAction(slug: string): Promise<ActionResult> {
   const limited = rateGuard(user.id);
   if (limited) return limited;
 
-  const page = await prisma.page.findUnique({
-    where: { slug },
-    select: { id: true },
-  });
+  const { data: page, error: pageErr } = await supabase
+    .from("Page")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle<Pick<PageRow, "id">>();
+  if (pageErr) {
+    console.error("[cms] discardDrafts find error:", pageErr);
+    return { ok: false, error: "Could not load page." };
+  }
   if (!page) return { ok: false, error: "Page not found." };
 
-  await prisma.section.updateMany({
-    where: { pageId: page.id, NOT: { draftData: null } },
-    data: { draftData: null },
-  });
+  const { error: updErr } = await supabase
+    .from("Section")
+    .update({ draftData: null, updatedAt: nowIso() })
+    .eq("pageId", page.id)
+    .not("draftData", "is", null);
+  if (updErr) {
+    console.error("[cms] discardDrafts update error:", updErr);
+    return { ok: false, error: "Could not discard drafts." };
+  }
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      actorEmail: user.email,
-      action: "page.drafts.discard",
-      target: `page:${slug}`,
-    },
+  const { error: auditErr } = await supabase.from("AuditLog").insert({
+    id: newId(),
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "page.drafts.discard",
+    target: `page:${slug}`,
   });
+  if (auditErr) console.error("[cms] discardDrafts audit error:", auditErr);
 
   return { ok: true };
 }

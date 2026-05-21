@@ -16,8 +16,10 @@ Missing any of the three → stop and ask. Re-read the relevant file before touc
 ## 2. Stack
 - Next.js 15 App Router, React 19, TypeScript strict.
 - Tailwind v4, shadcn/ui copied into `components/ui/`.
-- Prisma + Postgres (local Docker → Vercel Postgres).
-- `next-auth` v5 Credentials, JWT sessions, bcrypt cost 12.
+- Supabase (Postgres) via `@supabase/supabase-js`. Server code uses `SUPABASE_SERVICE_ROLE_KEY` (bypasses RLS); no client-side Supabase in v1.
+- Schema is hand-managed via `supabase-init.sql` (paste into Supabase SQL Editor). Atomic publish lives in the `publish_page()` Postgres function.
+- TS row types in `lib/db-types.ts` — keep them in sync with `supabase-init.sql`.
+- `next-auth` v5 Credentials, JWT sessions, bcrypt cost 12. User lookup runs through supabase-js against the `"User"` table.
 - Vercel Blob for images, Resend for contact email, Upstash Redis for rate limits.
 - Server Components default; `'use client'` only for interactivity.
 
@@ -39,14 +41,14 @@ Missing any of the three → stop and ask. Re-read the relevant file before touc
 ## 5. Directories
 ```
 app/(marketing)/  app/(admin)/  app/api/{contact,auth,cms}/
-components/{ui,sections}/  lib/{db,auth,rate-limit,validation,seo}.ts
-middleware.ts  prisma/{schema.prisma,migrations,seed.ts}  skills/
+components/{ui,sections}/  lib/{supabase,db-types,auth,rate-limit,validation,seo}.ts
+middleware.ts  scripts/seed-supabase.ts  supabase-init.sql  skills/
 ```
 
 ## 6. Deployment
-- Stage 1 — localhost: `docker compose up -d db` → `.env.local` → `pnpm install` → `pnpm prisma migrate dev && pnpm prisma db seed` → `pnpm dev`.
-- Stage 2 — Vercel: only after Stage 1 works end-to-end. Provision Postgres + Blob + Upstash, set env, `prisma migrate deploy` on build, map apex + `www` (canonical `www`), enable Analytics + Speed Insights.
-- Env vars (all server-only, never `NEXT_PUBLIC_*`): `DATABASE_URL`, `POSTGRES_URL_NON_POOLING`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+- Stage 1 — localhost: create Supabase project → paste `supabase-init.sql` into the SQL Editor → fill `.env.local` from `.env.example` → `npm install` → `npm run db:seed` → `npm run dev`.
+- Stage 2 — Vercel: only after Stage 1 works end-to-end. Provision Blob + Upstash, set env, map apex + `www` (canonical `www`), enable Analytics + Speed Insights. Schema changes are applied manually via the Supabase SQL Editor (snapshot diffs in `supabase-init.sql`).
+- Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only), `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `AUTH_TRUST_HOST`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. The `NEXT_PUBLIC_*` Supabase vars are safe to expose; `SUPABASE_SERVICE_ROLE_KEY` is a secret and must never appear in client code.
 
 ## 7. Rules
 - Localhost first, Vercel second — never deploy without explicit user request.
