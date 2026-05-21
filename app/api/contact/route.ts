@@ -7,25 +7,39 @@ import { supabase, newId } from "@/lib/supabase";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED_HOSTS = new Set([
+const STATIC_HOSTS = [
   "localhost:3000",
   "127.0.0.1:3000",
   "www.nmj-group.qa",
   "nmj-group.qa",
-]);
+];
+
+function allowedHosts(req: Request): Set<string> {
+  const hosts = new Set<string>(STATIC_HOSTS);
+  // Same-origin fetches: the request's own Host is always trusted.
+  const host = req.headers.get("host");
+  if (host) hosts.add(host);
+  // Vercel-managed deploy URLs (preview + production).
+  if (process.env.VERCEL_URL) hosts.add(process.env.VERCEL_URL);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    hosts.add(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  }
+  return hosts;
+}
 
 function badOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
   if (!origin && !referer) return false; // same-origin fetches may omit
+  const hosts = allowedHosts(req);
   try {
     if (origin) {
       const u = new URL(origin);
-      if (!ALLOWED_HOSTS.has(u.host)) return true;
+      if (!hosts.has(u.host)) return true;
     }
     if (referer) {
       const u = new URL(referer);
-      if (!ALLOWED_HOSTS.has(u.host)) return true;
+      if (!hosts.has(u.host)) return true;
     }
   } catch {
     return true;

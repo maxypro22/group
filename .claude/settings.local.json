@@ -13,7 +13,8 @@
       "Bash(xargs grep -c \"prisma\\\\.\")",
       "Bash(sort -t: -k2 -nr)",
       "Bash(npm install *)",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(node *)"
     ]
   }
 }
