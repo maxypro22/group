@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(curl -s -o /dev/null -w 'HTTP %{http_code}  %{time_total}s\\\\n' http://localhost:3000__TRACKED_VAR__)",
+      "Bash(curl -s \"http://localhost:3000/\")",
+      "Bash(npx next *)",
+      "Bash(npx prisma *)",
+      "Bash(curl -s \"http://localhost:3000/about/\")",
+      "Bash(grep -ioE 'about[^\"<>]{0,40}')",
+      "Bash(curl -s \"http://localhost:3000/_next/static/css/app/layout.css\")"
+    ]
+  }
+}

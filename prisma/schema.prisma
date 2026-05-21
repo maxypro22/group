@@ -1,0 +1,119 @@
+// NMJ Group — Prisma schema (PostgreSQL / Supabase).
+// `DATABASE_URL`             pooled connection (used by the app at runtime)
+// `POSTGRES_URL_NON_POOLING` direct connection (used by migrations only)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+model Page {
+  id              String         @id @default(cuid())
+  slug            String         @unique
+  title           String
+  seoTitle        String
+  metaDescription String
+  canonicalUrl    String
+  sections        Section[]
+  revisions       PageRevision[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Section {
+  id          String   @id @default(cuid())
+  pageId      String
+  page        Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type        String
+  sortOrder   Int
+  hidden      Boolean  @default(false)
+  data        String
+  draftData   String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@index([pageId, sortOrder])
+}
+
+model PageRevision {
+  id            String   @id @default(cuid())
+  pageId        String
+  page          Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  snapshot      String
+  publishedAt   DateTime @default(now())
+  publishedById String
+
+  @@index([pageId, publishedAt])
+}
+
+model Division {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  intro     String
+  website   String?
+  phone     String?
+  email     String?
+  whatsapp  String?
+  address   String?
+  hours     String?
+  socials   String?
+  imageUrl  String?
+  imageAlt  String?
+  sortOrder Int
+  hidden    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model MediaAsset {
+  id         String   @id @default(cuid())
+  url        String   @unique
+  filename   String
+  width      Int
+  height     Int
+  bytes      Int
+  mimeType   String
+  alt        String?
+  uploadedBy String
+  uploadedAt DateTime @default(now())
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  passwordHash          String
+  role                  String    @default("admin")
+  sessionInvalidationAt DateTime?
+  createdAt             DateTime  @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  action     String
+  target     String?
+  diff       String?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    String   @default("new")
+  ip        String?
+  createdAt DateTime @default(now())
+}
