@@ -16,7 +16,8 @@ export function MobileMenu() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="md:hidden">
+    <div className="flex items-center gap-1 md:hidden">
+      <ThemeToggle />
       <button
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}
@@ -51,13 +52,6 @@ export function MobileMenu() {
             >
               Contact Us
             </Link>
-
-            <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/10">
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                Theme
-              </span>
-              <ThemeToggle />
-            </div>
           </nav>
         </div>
       ) : null}
