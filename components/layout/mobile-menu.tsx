@@ -32,7 +32,7 @@ export function MobileMenu() {
       {open ? (
         <div
           id="mobile-menu-panel"
-          className="absolute inset-x-0 top-[85px] border-t border-slate-200 bg-white shadow-md dark:border-white/10 dark:bg-[#0f172a]"
+          className="absolute inset-x-0 top-[85px] border-t border-slate-200 bg-white shadow-md dark:border-white/10 dark:bg-[#202124]"
         >
           <nav className="mx-auto flex max-w-7xl flex-col px-4 py-3 sm:px-6 lg:px-8">
             {links.map((l) => (

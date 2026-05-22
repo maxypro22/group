@@ -181,7 +181,7 @@ function Field({
         required={required}
         autoComplete={autoComplete}
         aria-invalid={error ? true : undefined}
-        className={`mt-1.5 block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm outline-none transition-colors focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 dark:bg-[#1e293b] dark:text-white dark:placeholder:text-slate-500 ${
+        className={`mt-1.5 block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm outline-none transition-colors focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 dark:bg-[#2a2b2e] dark:text-white dark:placeholder:text-slate-500 ${
           error
             ? "border-red-400 dark:border-red-500/50"
             : "border-slate-300 dark:border-white/10"
@@ -221,7 +221,7 @@ function TextAreaField({
         rows={rows}
         required={required}
         aria-invalid={error ? true : undefined}
-        className={`mt-1.5 block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm outline-none transition-colors focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 dark:bg-[#1e293b] dark:text-white dark:placeholder:text-slate-500 ${
+        className={`mt-1.5 block w-full rounded-md border bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm outline-none transition-colors focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 dark:bg-[#2a2b2e] dark:text-white dark:placeholder:text-slate-500 ${
           error
             ? "border-red-400 dark:border-red-500/50"
             : "border-slate-300 dark:border-white/10"

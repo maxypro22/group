@@ -63,7 +63,7 @@ function StatCard({
   const toneStyles =
     tone === "warning"
       ? "border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/10"
-      : "border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b]";
+      : "border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e]";
   const iconTone =
     tone === "warning"
       ? "text-amber-700 dark:text-amber-300"

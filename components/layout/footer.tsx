@@ -26,7 +26,7 @@ const sectors = [
 export function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="bg-[var(--color-primary)] text-slate-300 dark:bg-[#1e293b]">
+    <footer className="bg-[var(--color-primary)] text-slate-300 dark:bg-[#2a2b2e]">
       <Container className="py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div>

@@ -91,7 +91,7 @@ function Hero({ data }: { data: Record<string, unknown> }) {
   return (
     <section
       style={styleAttr(data)}
-      className="relative min-h-[320px] bg-white md:min-h-[380px] dark:bg-[#0f172a]! dark:text-white!"
+      className="relative min-h-[320px] bg-white md:min-h-[380px] dark:bg-[#202124]! dark:text-white!"
     >
       <Container className="flex h-full flex-col justify-center py-16 md:py-20">
         <div className="max-w-3xl">
@@ -138,7 +138,7 @@ function Card({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
+    <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
       {icon ? <div className="mb-4 text-[var(--color-primary)]">{icon}</div> : null}
       <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h3>
       {body ? <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{body}</p> : null}
@@ -203,7 +203,7 @@ function CoreIdentity({ data }: { data: Record<string, unknown> }) {
           {boxes.map((b) => (
             <div
               key={b.title}
-              className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
+              className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
             >
               <h3 className="text-base font-semibold uppercase tracking-wide text-[var(--color-primary)]">
                 {b.title}
@@ -292,7 +292,7 @@ function FutureExpansion({ data }: { data: Record<string, unknown> }) {
             return (
               <div
                 key={c.title}
-                className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
+                className="flex flex-col items-start rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
               >
                 <Icon className="h-6 w-6 text-[var(--color-primary)]" />
                 <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -387,19 +387,19 @@ function WhatDrivesUs({ data }: { data: Record<string, unknown> }) {
       <Container>
         <SectionHeader h2={h2} />
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
+          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
             <h3 className="text-base font-semibold uppercase tracking-wide text-[var(--color-primary)]">
               Mission
             </h3>
             <p className="mt-3 text-base leading-relaxed text-slate-700 dark:text-slate-300">{mission}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
+          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
             <h3 className="text-base font-semibold uppercase tracking-wide text-[var(--color-primary)]">
               Vision
             </h3>
             <p className="mt-3 text-base leading-relaxed text-slate-700 dark:text-slate-300">{vision}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
+          <div className="rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]">
             <h3 className="text-base font-semibold uppercase tracking-wide text-[var(--color-primary)]">
               Core Values
             </h3>
@@ -499,7 +499,7 @@ function DivisionBlock({ data }: { data: Record<string, unknown> }) {
           {brands.map((b) => (
             <div
               key={b.name}
-              className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
+              className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
             >
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{b.name}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{b.body}</p>
@@ -536,7 +536,7 @@ function ContactInfo({ data }: { data: Record<string, unknown> }) {
                 {...(isHttp
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
-                className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1e293b] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-primary)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
+                className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#2a2b2e] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-primary)] hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_10px_30px_rgba(37,99,235,0.18)]"
               >
                 <div className="text-[var(--color-primary)]">{ICONS[c.icon ?? ""] ?? <MapPin className="h-6 w-6" />}</div>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">

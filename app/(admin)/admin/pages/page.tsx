@@ -52,7 +52,7 @@ export default async function PagesIndex() {
             <Link
               key={p.id}
               href={`/admin/pages/${p.slug}`}
-              className="group flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-[var(--color-primary)] hover:shadow-sm dark:border-white/10 dark:bg-[#1e293b] dark:hover:border-[var(--color-accent)]"
+              className="group flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-[var(--color-primary)] hover:shadow-sm dark:border-white/10 dark:bg-[#2a2b2e] dark:hover:border-[var(--color-accent)]"
             >
               <div className="flex items-center justify-between">
                 <div>

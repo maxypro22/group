@@ -44,10 +44,10 @@ export function AdminShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0f172a] dark:text-white">
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-[#202124] dark:text-white">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 border-r border-slate-200 bg-white transition-transform duration-200 dark:border-white/10 dark:bg-[#0f172a] lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 border-r border-slate-200 bg-white transition-transform duration-200 dark:border-white/10 dark:bg-[#202124] lg:static lg:translate-x-0 ${
           openMobile ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -129,7 +129,7 @@ export function AdminShell({
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8 dark:border-white/10 dark:bg-[#0f172a]">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8 dark:border-white/10 dark:bg-[#202124]">
           <button
             type="button"
             className="rounded-md p-1.5 text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"

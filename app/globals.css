@@ -26,18 +26,18 @@
 }
 
 .dark {
-  --color-bg: #0f172a;
+  --color-bg: #202124;
   --color-fg: #ffffff;
   --color-muted: #cbd5e1;
   --color-border: rgba(255, 255, 255, 0.08);
-  --color-surface: #111827;
+  --color-surface: #1a1b1d;
 
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-accent: #2563eb;
 
-  --color-cta-bg: #111827;
-  --color-cta-bg-bottom: #0b1220;
+  --color-cta-bg: #1a1b1d;
+  --color-cta-bg-bottom: #0d0d0f;
   --color-cta-fg: #ffffff;
 
   color-scheme: dark;
